@@ -60,7 +60,7 @@ transferComponentBinariesAndConfigs() {
             kubernetes-the-hard-way/configs/containerd-config.toml > "$baseConfigsDir/"containerd-config.toml
 
         scp -P 1703 \
-            configs/containerd-config.toml \
+            $baseConfigsDir/containerd-config.toml \
             root@${host}:~/
 
         # alpine is musl
@@ -98,7 +98,7 @@ installingOsDependencies() {
     if [[ $os == "fedora-server" ]]; then
         ssh root@${host} -p 1703 dnf install -y install socat conntrack ipset kmod
     elif [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
-        ssh root@${host} -p 1703 apk add --no-interactive socat conntrack-tools ipset kmod
+        ssh root@${host} -p 1703 apk add --no-interactive socat conntrack-tools ipset kmod iptables
     else
         echo "No os dependencies installed because script does not know how to do that for os $os"
     fi
@@ -140,6 +140,11 @@ configureAndEnableComponents() {
     ssh root@${host} -p 1703 'echo "net.bridge.bridge-nf-call-iptables = 1" > /etc/sysctl.d/kubernetes.conf'
     ssh root@${host} -p 1703 'echo "net.bridge.bridge-nf-call-ip6tables = 1" >> /etc/sysctl.d/kubernetes.conf'
     ssh root@${host} -p 1703 sysctl -p /etc/sysctl.d/kubernetes.conf
+
+    if [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
+        ssh root@${host} -p 1703 modprobe nf_conntrack
+        ssh root@${host} -p 1703 'echo "nf_conntrack" > /etc/modules-load.d/nf_conntrack-module.conf'
+    fi
 
     # containerd
     ssh root@${host} -p 1703 mkdir -p /etc/containerd/

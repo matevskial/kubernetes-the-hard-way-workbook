@@ -9,6 +9,6 @@ command="/usr/local/bin/kube-proxy"
 command_args="--config=/var/lib/kube-proxy/kube-proxy-config.yaml"
 
 supervisor=supervise-daemon
-supervisor=supervise-daemon
+
 respawn_delay=5
 respawn_max=0 # unlimited
