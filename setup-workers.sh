@@ -77,12 +77,17 @@ transferComponentBinariesAndConfigs() {
             kubernetes-the-hard-way/units/kubelet.service \
             kubernetes-the-hard-way/units/kube-proxy.service \
             root@${host}:~/
-    # elif [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
+    elif [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
         # scp -P 1703 \
             # units-openrc/containerd-custom \
             # units-openrc/kubelet-custom \
             # units-openrc/kube-proxy-custom \
             # root@${host}:~/
+        scp -P 1703 \
+            kubernetes-the-hard-way/units/containerd.service \
+            kubernetes-the-hard-way/units/kubelet.service \
+            kubernetes-the-hard-way/units/kube-proxy.service \
+            root@${host}:~/
     fi
 
     scp -P 1703 \
