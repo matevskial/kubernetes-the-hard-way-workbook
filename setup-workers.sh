@@ -6,7 +6,7 @@
 # - jumpbox should already have hosts set up
 
 # assumtions
-# - fedora server or alpine musl openrc
+# - fedora server or alpine musl openrc or alpine musl systemd
 # - swap is zram
 
 set -euo pipefail
@@ -30,10 +30,10 @@ setupAndTransferConfigFilesConfiguredForEachNode() {
     sed "s|SUBNET|$subnet|g" \
         kubernetes-the-hard-way/configs/kubelet-config.yaml > "$baseConfigsDir/"kubelet-config-${host}.yaml
     
-    if [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
-            sed -i "s|systemd|cgroupfs|g" \
-                "$baseConfigsDir/"kubelet-config-${host}.yaml
-    fi
+    # if [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
+            # sed -i "s|systemd|cgroupfs|g" \
+                # "$baseConfigsDir/"kubelet-config-${host}.yaml
+    # fi
 
     scp -P 1703 "$baseConfigsDir/"10-bridge-${host}.conf root@${host}:~/10-bridge.conf
     scp -P 1703 "$baseConfigsDir/"kubelet-config-${host}.yaml root@${host}:~/kubelet-config.yaml
@@ -56,12 +56,12 @@ transferComponentBinariesAndConfigs() {
     
     if [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
         # alpine is openrc
-        sed "s|SystemdCgroup = true|SystemdCgroup = false|g" \
-            kubernetes-the-hard-way/configs/containerd-config.toml > "$baseConfigsDir/"containerd-config.toml
+        # sed "s|SystemdCgroup = true|SystemdCgroup = false|g" \
+            # kubernetes-the-hard-way/configs/containerd-config.toml > "$baseConfigsDir/"containerd-config.toml
 
-        scp -P 1703 \
-            $baseConfigsDir/containerd-config.toml \
-            root@${host}:~/
+        # scp -P 1703 \
+            # $baseConfigsDir/containerd-config.toml \
+            # root@${host}:~/
 
         # alpine is musl
         ssh root@${host} -p 1703 mkdir -p ~/musl
@@ -77,12 +77,12 @@ transferComponentBinariesAndConfigs() {
             kubernetes-the-hard-way/units/kubelet.service \
             kubernetes-the-hard-way/units/kube-proxy.service \
             root@${host}:~/
-    elif [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
-        scp -P 1703 \
-            units-openrc/containerd-custom \
-            units-openrc/kubelet-custom \
-            units-openrc/kube-proxy-custom \
-            root@${host}:~/
+    # elif [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
+        # scp -P 1703 \
+            # units-openrc/containerd-custom \
+            # units-openrc/kubelet-custom \
+            # units-openrc/kube-proxy-custom \
+            # root@${host}:~/
     fi
 
     scp -P 1703 \
@@ -141,10 +141,10 @@ configureAndEnableComponents() {
     ssh root@${host} -p 1703 'echo "net.bridge.bridge-nf-call-ip6tables = 1" >> /etc/sysctl.d/kubernetes.conf'
     ssh root@${host} -p 1703 sysctl -p /etc/sysctl.d/kubernetes.conf
 
-    if [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
-        ssh root@${host} -p 1703 modprobe nf_conntrack
-        ssh root@${host} -p 1703 'echo "nf_conntrack" > /etc/modules-load.d/nf_conntrack-module.conf'
-    fi
+    # if [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
+        # ssh root@${host} -p 1703 modprobe nf_conntrack
+        # ssh root@${host} -p 1703 'echo "nf_conntrack" > /etc/modules-load.d/nf_conntrack-module.conf'
+    # fi
 
     # containerd
     ssh root@${host} -p 1703 mkdir -p /etc/containerd/
@@ -175,18 +175,24 @@ configureAndEnableComponents() {
 
         # we won't start services here since latest step will reboot the host
     elif [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
-        ssh root@${host} -p 1703 chmod +x containerd-custom
-        ssh root@${host} -p 1703 mv containerd-custom /etc/init.d/
+        # ssh root@${host} -p 1703 chmod +x containerd-custom
+        # ssh root@${host} -p 1703 mv containerd-custom /etc/init.d/
+        ssh root@${host} -p 1703 mv containerd.service /etc/systemd/system/
 
-        ssh root@${host} -p 1703 chmod +x kubelet-custom
-        ssh root@${host} -p 1703 mv kubelet-custom /etc/init.d/
+        # ssh root@${host} -p 1703 chmod +x kubelet-custom
+        # ssh root@${host} -p 1703 mv kubelet-custom /etc/init.d/
+        ssh root@${host} -p 1703 mv kubelet.service /etc/systemd/system/
 
-        ssh root@${host} -p 1703 chmod +x kube-proxy-custom
-        ssh root@${host} -p 1703 mv kube-proxy-custom /etc/init.d/
+        # ssh root@${host} -p 1703 chmod +x kube-proxy-custom
+        # ssh root@${host} -p 1703 mv kube-proxy-custom /etc/init.d/
+        ssh root@${host} -p 1703 mv kube-proxy.service /etc/systemd/system/
 
-        ssh root@${host} -p 1703 rc-update add containerd-custom default
-        ssh root@${host} -p 1703 rc-update add kubelet-custom default
-        ssh root@${host} -p 1703 rc-update add kube-proxy-custom default
+        # ssh root@${host} -p 1703 rc-update add containerd-custom default
+        # ssh root@${host} -p 1703 rc-update add kubelet-custom default
+        # ssh root@${host} -p 1703 rc-update add kube-proxy-custom default
+        # systemd enable services
+        ssh root@${host} -p 1703 systemctl daemon-reload
+        ssh root@${host} -p 1703 systemctl enable containerd kubelet kube-proxy
     fi
 }
 
@@ -202,12 +208,14 @@ disableZram() {
         ssh root@${host} -p 1703 systemctl mask dev-zram0.swap
     elif [[ $os == "alpine" ]]; then
         ssh root@${host} -p 1703 swapoff -a
-        ssh root@${host} -p 1703 rc-service zram-init stop
-        ssh root@${host} -p 1703 rc-update del zram-init
+        # ssh root@${host} -p 1703 rc-service zram-init stop
+        # ssh root@${host} -p 1703 rc-update del zram-init
+        ssh root@${host} -p 1703 systemctl mask dev-zram0.swap
     elif [[ $os == "postmarketos-alpine" ]]; then
         ssh root@${host} -p 1703 swapoff -a
-        ssh root@${host} -p 1703 rc-service postmarketos-zram-swap stop
-        ssh root@${host} -p 1703 rc-update del postmarketos-zram-swap
+        # ssh root@${host} -p 1703 rc-service postmarketos-zram-swap stop
+        # ssh root@${host} -p 1703 rc-update del postmarketos-zram-swap
+        ssh root@${host} -p 1703 systemctl mask dev-zram0.swap
     else
         echo "No zram disabled because script does not know how to do that for os $os"
     fi

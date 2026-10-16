@@ -75,6 +75,12 @@ root@host:~# restorecon -v /etc/systemd/system/kube-scheduler.service
 Relabeled /etc/systemd/system/kube-scheduler.service from unconfined_u:object_r:admin_home_t:s0 to unconfined_u:object_r:systemd_unit_file_t:s0
 ```
 
+# Notes about my cluster
+
+For simplicity, I had to disable firewall completely on both master and worker nodes.
+
+On workers with alpine linux(running on mobile phone), I had to use iptables-legacy because  the kernel did not have the required modules
+
 # General knowledge notes
 
 L2 is network connectivity(eth, wifi)
@@ -94,7 +100,16 @@ https://www.youtube.com/watch?v=WwQ62OyCNz4
 Container Networking From Scratch - Kristen Jacobs, Oracle
 useful to watch before watching the next video
 in the context of linux, network namespace is one instance of networkign stack: separate list of interfaces, separate iptables, separate routing table
+tun0 can do anything with the ip packet. On overlay network, tun0 wraps the packet and sends it as udp on a specific port(to target the tun0 on the other side). Since behind tun0 sits a process, it can decide what to do with the packet. This means that we don't need to deal with plain ip routes set  with `ip route add`. with overlay network(tun0) set mtu to 1492(dotn from 1500) to accomodate udp size?(investigate this)
 https://www.youtube.com/watch?v=6v_BDHIgOY8
+
+Life of a Packet [I] - Michael Rubin, Google
+uses the concepts explained on the previous video(the veth pairing)
+nice overview and refresher of kubernetes networking- densed(packed) explanation
+explains overlay with flannel
+explains kubernetes Service - it provided virtual IP and sits in front of dynamic set of pods - represent automatic distributed load balance
+explains what kube-proxy does
+https://www.youtube.com/watch?v=0Omvgd7Hg1I
 
 Understanding Kubernetes Networking in 30 Minutes - Ricardo Katz & James Strong
 https://www.youtube.com/watch?v=Mj04QOqAaJ8
@@ -126,3 +141,62 @@ root@host:~# swapon --show
 root@host:~# rc-service postmarketos-zram-swap stop
 root@host:~# rc-update del postmarketos-zram-swap
 ```
+
+# Setting alioth alpine linux to work with iptables
+
+In alioth_defconfig
+```
+# FOR IPTABLES TO WORK WITH modern nftables backend instead of using iptables-legacy
+CONFIG_NFT_COUNTER=m
+CONFIG_NFT_COMPAT=m
+CONFIG_NF_TABLES_IPV4=y
+CONFIG_NF_TABLES_IPV6=y
+# FOR  IP_SET
+CONFIG_IP_SET=m
+CONFIG_IP_SET_MAX=256
+CONFIG_IP_SET_BITMAP_IP=m
+CONFIG_IP_SET_BITMAP_IPMAC=m
+CONFIG_IP_SET_BITMAP_PORT=m
+CONFIG_IP_SET_HASH_IP=m
+CONFIG_IP_SET_HASH_IPPORT=m
+CONFIG_IP_SET_HASH_IPPORTIP=m
+CONFIG_IP_SET_HASH_IPPORTNET=m
+CONFIG_IP_SET_HASH_MAC=m
+CONFIG_IP_SET_HASH_NET=m
+CONFIG_IP_SET_HASH_NETPORT=m
+CONFIG_IP_SET_HASH_NETIFACE=m
+CONFIG_IP_SET_LIST_SET=m
+CONFIG_NETFILTER_XT_SET=m
+```
+
+Then build and flash postmarketos as usual
+
+Then log in using ssh and install these
+
+```
+apk add socat conntrack-tools ipset kmod iptables
+```
+
+Then load modules before testing iptable command
+
+```
+modprobe nf_conntrack
+modprobe xt_comment
+modprobe xt_conntrack
+modprobe ip_tables
+modprobe ip_set
+```
+
+Then test with minimal iptables command
+
+```
+iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -m comment --comment "test-conntrack-and-comment" -j ACCEPT
+```
+
+Delete the iptables entry
+
+```
+iptables -D INPUT -m conntrack --ctstate ESTABLISHED,RELATED -m comment --comment "test-conntrack-and-comment" -j ACCEPT
+```
+
+Note: Seems like iptables work even without manually modprobe the modules
