@@ -75,6 +75,25 @@ root@host:~# restorecon -v /etc/systemd/system/kube-scheduler.service
 Relabeled /etc/systemd/system/kube-scheduler.service from unconfined_u:object_r:admin_home_t:s0 to unconfined_u:object_r:systemd_unit_file_t:s0
 ```
 
+# Setting up flannel
+
+Use the modified kube-flannel.yml under flannel/
+
+```bash
+kubectl apply -f flannel/kube-flannel.yml 
+```
+
+Modifications:
+- add configmap that defines a kubeconfig file
+- Change in net-conf.json:  "Network": "10.200.0.0/16",
+
+Important: because of the way this cluster was set up, you need to adjust somethings:
+
+- remove or backup in net.d.bak the 10-bridge.conf from worker nodes
+- use the kube-controller-manager.service under flannel
+    - added --allocate-node-cidrs=true \
+- reboot machines: first master, then the workers
+
 # Notes about my cluster
 
 For simplicity, I had to disable firewall completely on both master and worker nodes.
@@ -112,6 +131,12 @@ explains what kube-proxy does
 https://www.youtube.com/watch?v=0Omvgd7Hg1I
 
 Understanding Kubernetes Networking in 30 Minutes - Ricardo Katz & James Strong
+Explains in a simplistic way overview of kubernetes networking
+container-to-container in a pod
+pod-to-pod
+kubernetes services
+mentions that kube-proxy uses iptables/nftables to update rules
+mentions cdi cilium/flannel that allocates ip, etc
 https://www.youtube.com/watch?v=Mj04QOqAaJ8
 
 Disable zram swap on fedora
@@ -140,6 +165,12 @@ Disable zram swap on alpine postmarket os
 root@host:~# swapon --show
 root@host:~# rc-service postmarketos-zram-swap stop
 root@host:~# rc-update del postmarketos-zram-swap
+```
+
+# Adding ip routes the permanent way
+```shell
+sudo nmcli connection modify <connection-name> +ipv4.routes "192.168.1.0/24 192.168.0.1"
+sudo nmcli connection up <connection-name>
 ```
 
 # Setting alioth alpine linux to work with iptables
