@@ -94,6 +94,32 @@ Important: because of the way this cluster was set up, you need to adjust someth
     - added --allocate-node-cidrs=true \
 - reboot machines: first master, then the workers
 
+# Setting up coredns
+
+Use modified coredns/coredns.yaml
+
+```bash
+kubectl apply -f coredns/coredns.yaml
+```
+
+Modifications:
+- add configmap that defines a kubeconfig file(use https://10.0.0.1 this time)
+- Variables SED-ed(replaced):
+    - CLUSTER_DOMAIN=cluster.local
+    - REVERSE_CIDRS=in-addr.arpa ip6.arpa
+    - UPSTREAMNAMESERVER=8.8.8.8
+        - value /etc/resolv.conf would result in loop, and coredns would not be started, either leave 8.8.8.8 or find value in node's /etc/resolv.conf and use that
+    - remove CLUSTER_DNS_IP, let it set automatically
+
+Important: because of the way this cluster was set up, you need to adjust somethings:
+
+- modify kubelet configs to include (replace 10.0.0.204 with actual value if different)
+```yaml
+clusterDNS:
+- 10.0.0.204 # this is clusterIP of kube-dns service, created by coredns manifest
+clusterDomain: cluster.local
+```
+
 # Notes about my cluster
 
 For simplicity, I had to disable firewall completely on both master and worker nodes.
