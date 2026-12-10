@@ -12,9 +12,11 @@
 set -euo pipefail
 
 baseConfigsDir="./configs"
+baseUnitsTemplatedDir="./units-systemd-templated"
 
-ensureBaseConfigsDirExists() {
+ensureBaseDirsExists() {
     mkdir -p $baseConfigsDir
+    mkdir -p $baseUnitsTemplatedDir
 }
 
 setupAndTransferConfigFilesConfiguredForEachNode() {
@@ -30,10 +32,13 @@ setupAndTransferConfigFilesConfiguredForEachNode() {
         kubernetes-the-hard-way/configs/10-bridge.conf > "$baseConfigsDir/"10-bridge-${host}.conf
     
     sed -e "s|SUBNET|$subnet|g" \
-        -e "s|WORKER_FOR_APPLICATIONS|$workerForApplications|g" \
-        -e "s|WORKER_FOR_SYSTEM_APPLICATIONS|$workerForSystemApplications|g" \
-        configs/kubelet-config-template.yaml > "$baseConfigsDir/"kubelet-config-${host}.yaml
+        ./kubernetes-the-hard-way/configs/kubelet-config.yaml > "$baseConfigsDir/"kubelet-config-${host}.yaml
     
+    nodeLabels="worker-for-system-applications=$workerForSystemApplications,worker-for-applications=$workerForApplications"
+
+    sed -e "s|NODE_LABELS|$nodeLabels|g" \
+        ./units-systemd/kubelet-template.service > "$baseUnitsTemplatedDir/"kubelet-${host}.service
+
     # if [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
             # sed -i "s|systemd|cgroupfs|g" \
                 # "$baseConfigsDir/"kubelet-config-${host}.yaml
@@ -78,7 +83,7 @@ transferComponentBinariesAndConfigs() {
     if [[ $os == "fedora-server" ]]; then
         scp -P 1703 \
             kubernetes-the-hard-way/units/containerd.service \
-            kubernetes-the-hard-way/units/kubelet.service \
+            "$baseUnitsTemplatedDir/"kubelet-${host}.service \
             kubernetes-the-hard-way/units/kube-proxy.service \
             root@${host}:~/
     elif [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
@@ -89,7 +94,7 @@ transferComponentBinariesAndConfigs() {
             # root@${host}:~/
         scp -P 1703 \
             kubernetes-the-hard-way/units/containerd.service \
-            kubernetes-the-hard-way/units/kubelet.service \
+            "$baseUnitsTemplatedDir/"kubelet-${host}.service \
             kubernetes-the-hard-way/units/kube-proxy.service \
             root@${host}:~/
     fi
@@ -168,7 +173,7 @@ configureAndEnableComponents() {
 
     if [[ $os == "fedora-server" ]]; then
         ssh root@${host} -p 1703 mv containerd.service /etc/systemd/system/
-        ssh root@${host} -p 1703 mv kubelet.service /etc/systemd/system/
+        ssh root@${host} -p 1703 mv kubelet-${host}.service /etc/systemd/system/kubelet.service
         ssh root@${host} -p 1703 mv kube-proxy.service /etc/systemd/system/
         
         ssh root@${host} -p 1703 restorecon -v /usr/local/bin/{crictl,kube-proxy,kubelet,runc}
@@ -190,7 +195,7 @@ configureAndEnableComponents() {
 
         # ssh root@${host} -p 1703 chmod +x kubelet-custom
         # ssh root@${host} -p 1703 mv kubelet-custom /etc/init.d/
-        ssh root@${host} -p 1703 mv kubelet.service /etc/systemd/system/
+        ssh root@${host} -p 1703 mv kubelet-${host}.service /etc/systemd/system/kubelet.service
 
         # ssh root@${host} -p 1703 chmod +x kube-proxy-custom
         # ssh root@${host} -p 1703 mv kube-proxy-custom /etc/init.d/
@@ -237,7 +242,7 @@ reboot() {
     ssh root@${host} -p 1703 reboot
 }
 
-ensureBaseConfigsDirExists
+ensureBaseDirsExists
 
 mapfile -t lines < machines.txt
 for line in "${lines[@]}"; do
