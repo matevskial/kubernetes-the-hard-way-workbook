@@ -25,7 +25,8 @@ openssl req -x509 -new -sha512 -noenc \
     -out "$baseCertificatesDir/"ca.crt
 
 certs=(
-  "admin" "matevskilabs-peroslaptop" "matevskilabs-alioth"
+  "admin" 
+  "matevskilabs-peroslaptop" "matevskilabs-alioth" "matevskilabs"
   "kube-proxy" "kube-scheduler"
   "kube-controller-manager"
   "kube-api-server"

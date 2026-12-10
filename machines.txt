@@ -1,3 +1,4 @@
 192.168.0.27 server.kubernetes.local matevskilabs xx server fedora-server amd64
 192.168.1.27 node-0.kubernetes.local matevskilabs-peroslaptop 10.200.0.0/24 node fedora-server amd64
 192.168.1.28 node-1.kubernetes.local matevskilabs-alioth 10.200.1.0/24 node postmarketos-alpine arm64
+192.168.0.27 node-m.kubernetes.local matevskilabs 10.200.2.0/24 node fedora-server amd64

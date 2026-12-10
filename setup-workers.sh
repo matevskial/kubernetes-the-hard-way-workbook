@@ -136,7 +136,7 @@ configureAndEnableComponents() {
 
     ssh root@${host} -p 1703 mv cni-plugins/* /opt/cni/bin/
 
-    ssh root@${host} -p 1703 mv 10-bridge.conf 99-loopback.conf /etc/cni/net.d/
+    # ssh root@${host} -p 1703 mv 10-bridge.conf 99-loopback.conf /etc/cni/net.d/
 
     # To ensure network traffic crossing the CNI bridge network is processed by iptables, load and configure the br-netfilter kernel module 
     # systemd-modules-load.service loads every *.conf file from /etc/modules-load.d
