@@ -10,7 +10,7 @@
 # - server and nodes are either fedora server or alpine musl openrc
 
 serverHost=""
-while read IP FQDN HOST SUBNET CLUSTER_ROLE OS ARCH; do
+while read IP FQDN HOST SUBNET CLUSTER_ROLE OS ARCH WORKER_FOR_SYSTEM_APPLICATIONS WORKER_FOR_APPLICATIONS; do
     if [[ "${CLUSTER_ROLE}" == "server" ]]; then
         serverHost=$FQDN
     fi
@@ -22,7 +22,7 @@ if [[ -z "${serverHost}" ]]; then
 fi
 
 # add routes to server node
-while read IP FQDN HOST SUBNET CLUSTER_ROLE OS ARCH; do
+while read IP FQDN HOST SUBNET CLUSTER_ROLE OS ARCH WORKER_FOR_SYSTEM_APPLICATIONS WORKER_FOR_APPLICATIONS; do
     if [[ "${CLUSTER_ROLE}" == "node" ]]; then
         # note for some specific networ setups
         # the below command may apply if ${IP} is not directly tied to the dev but is tied to another ip route entry
@@ -32,7 +32,7 @@ while read IP FQDN HOST SUBNET CLUSTER_ROLE OS ARCH; do
 done < machines.txt
 
 # add routes to worker nodes
-while read IP FQDN HOST SUBNET CLUSTER_ROLE OS ARCH; do
+while read IP FQDN HOST SUBNET CLUSTER_ROLE OS ARCH WORKER_FOR_SYSTEM_APPLICATIONS WORKER_FOR_APPLICATIONS; do
     if [[ "${CLUSTER_ROLE}" == "node" ]]; then
         while read OTHER_IP OTHER_FQDN OTHER_HOST OTHER_SUBNET OTHER_CLUSTER_ROLE OTHER_OS OTHER_ARCH; do
             if [[ "${OTHER_CLUSTER_ROLE}" == "node" && "${OTHER_HOST}" != "${HOST}" ]]; then

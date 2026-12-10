@@ -7,7 +7,7 @@
 
 set -euo pipefail
 
-while read IP FQDN HOST SUBNET CLUSTER_ROLE OS ARCH; do
+while read IP FQDN HOST SUBNET CLUSTER_ROLE OS ARCH WORKER_FOR_SYSTEM_APPLICATIONS WORKER_FOR_APPLICATIONS; do
     CMD="sed -i 's/^127.0.1.1.*/127.0.1.1\t${FQDN} ${HOST}/' /etc/hosts"
     ssh -n root@${HOST} -p 1703 "$CMD"
     scp -P 1703 hosts-to-append.txt root@${HOST}:~/

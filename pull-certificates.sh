@@ -19,7 +19,7 @@ ensureBaseCertificatesDirExists() {
 ensureBaseCertificatesDirExists
 
 serverHost=""
-while read IP FQDN HOST SUBNET CLUSTER_ROLE OS ARCH; do
+while read IP FQDN HOST SUBNET CLUSTER_ROLE OS ARCH WORKER_FOR_SYSTEM_APPLICATIONS WORKER_FOR_APPLICATIONS; do
     if [[ "${CLUSTER_ROLE}" == "server" ]]; then
         serverHost=$FQDN
     fi

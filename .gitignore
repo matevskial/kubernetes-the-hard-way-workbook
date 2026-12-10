@@ -6,3 +6,4 @@ kubeconfigs/**
 encryption-config-tmp/**
 certificates-distributed/**
 configs/**
+!configs/kubelet-config-template.yaml

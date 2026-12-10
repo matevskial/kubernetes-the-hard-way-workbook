@@ -21,14 +21,18 @@ setupAndTransferConfigFilesConfiguredForEachNode() {
     host=$3
     subnet=$4
     os=$6
+    workerForSystemApplications=$8
+    workerForApplications=$9
 
     echo "==> Setting and transfering config files for host $host"
     
     sed "s|SUBNET|$subnet|g" \
         kubernetes-the-hard-way/configs/10-bridge.conf > "$baseConfigsDir/"10-bridge-${host}.conf
     
-    sed "s|SUBNET|$subnet|g" \
-        kubernetes-the-hard-way/configs/kubelet-config.yaml > "$baseConfigsDir/"kubelet-config-${host}.yaml
+    sed -e "s|SUBNET|$subnet|g" \
+        -e "s|WORKER_FOR_APPLICATIONS|$workerForApplications|g" \
+        -e "s|WORKER_FOR_SYSTEM_APPLICATIONS|$workerForSystemApplications|g" \
+        configs/kubelet-config-template.yaml > "$baseConfigsDir/"kubelet-config-${host}.yaml
     
     # if [[ $os == "alpine" || $os == "postmarketos-alpine" ]]; then
             # sed -i "s|systemd|cgroupfs|g" \
@@ -235,13 +239,13 @@ reboot() {
 
 ensureBaseConfigsDirExists
 
-while read IP FQDN HOST SUBNET CLUSTER_ROLE OS ARCH; do
+while read IP FQDN HOST SUBNET CLUSTER_ROLE OS ARCH WORKER_FOR_SYSTEM_APPLICATIONS WORKER_FOR_APPLICATIONS; do
     if [[ "${CLUSTER_ROLE}" == "node" ]]; then
-        setupAndTransferConfigFilesConfiguredForEachNode $IP $FQDN $HOST $SUBNET $CLUSTER_ROLE $OS $ARCH
-        transferComponentBinariesAndConfigs $IP $FQDN $HOST $SUBNET $CLUSTER_ROLE $OS $ARCH
-        installingOsDependencies $IP $FQDN $HOST $SUBNET $CLUSTER_ROLE $OS $ARCH
-        configureAndEnableComponents $IP $FQDN $HOST $SUBNET $CLUSTER_ROLE $OS $ARCH
-        disableZram $IP $FQDN $HOST $SUBNET $CLUSTER_ROLE $OS $ARCH
-        reboot $IP $FQDN $HOST $SUBNET $CLUSTER_ROLE $OS $ARCH
+        setupAndTransferConfigFilesConfiguredForEachNode $IP $FQDN $HOST $SUBNET $CLUSTER_ROLE $OS $ARCH $WORKER_FOR_SYSTEM_APPLICATIONS $WORKER_FOR_APPLICATIONS
+        transferComponentBinariesAndConfigs $IP $FQDN $HOST $SUBNET $CLUSTER_ROLE $OS $ARCH $WORKER_FOR_SYSTEM_APPLICATIONS $WORKER_FOR_APPLICATIONS
+        installingOsDependencies $IP $FQDN $HOST $SUBNET $CLUSTER_ROLE $OS $ARCH $WORKER_FOR_SYSTEM_APPLICATIONS $WORKER_FOR_APPLICATIONS
+        configureAndEnableComponents $IP $FQDN $HOST $SUBNET $CLUSTER_ROLE $OS $ARCH $WORKER_FOR_SYSTEM_APPLICATIONS $WORKER_FOR_APPLICATIONS
+        disableZram $IP $FQDN $HOST $SUBNET $CLUSTER_ROLE $OS $ARCH $WORKER_FOR_SYSTEM_APPLICATIONS $WORKER_FOR_APPLICATIONS
+        reboot $IP $FQDN $HOST $SUBNET $CLUSTER_ROLE $OS $ARCH $WORKER_FOR_SYSTEM_APPLICATIONS $WORKER_FOR_APPLICATIONS
     fi
 done < machines.txt
